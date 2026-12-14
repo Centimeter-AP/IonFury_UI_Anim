@@ -3,7 +3,7 @@
 > DirectX 9 자체 프레임워크로 Ion Fury를 모작한 5인 팀 프로젝트입니다.
 > **UI 시스템 전체, 몬스터의 방향별 스프라이트 렌더링, 로딩 · 씬 전환 연출**을 담당했습니다.
 
-<!-- 📷 대표 이미지: 인게임 전투 장면(HUD + 몬스터가 함께 보이는 화면) GIF → docs/main.gif -->
+![인게임 전투](docs/main.gif)
 
 ▶️ **[플레이 영상 (YouTube)](https://youtu.be/kCqOtsPS8aQ)**
 
@@ -28,9 +28,9 @@
 | 분류 | 내용 |
 |---|---|
 | **UI 매니저** | HUD · 폰트 · 페이드를 한곳에서 관리하는 `UI_Manager` 설계, 레벨별 UI 구성 (일반 · 레이싱 · 보스) |
-| **HUD** | 조준점, 초상화(체력 · 상황에 따른 표정 변화), 아머, 탄약, 무기 목록, 보스 HP 바, 레이싱 계기판, 다이얼로그 |
+| **HUD** | 조준점, 초상화(체력 · 상황에 따른 표정 변화), 아머, 탄약, 무기 목록, 보스 HP 바, 레이싱 계기판, 아이템 획득 메시지 |
 | **비트맵 폰트** | 글자 이미지를 문자 코드로 찾아 그리는 텍스트 출력, 정렬 · 크기 · 색조 변경 |
-| **몬스터 렌더링** | 플레이어와 몬스터의 시선 각도로 방향별 스프라이트를 골라 8방향 표현, 상태별 애니메이션 연결 |
+| **몬스터 렌더링** | 카메라와 몬스터의 시선 각도로 방향별 스프라이트를 골라 일반 몬스터 8방향 · 보스 16방향 표현, 상태별 애니메이션 연결 |
 | **몬스터** | 일반 몬스터 스프라이트 · 애니메이션 정리, Archangel · Wenteko 등 패턴 구현에 참여, 헤드샷 판정 |
 | **로딩 · 연출** | 스레드 로딩 화면과 로딩 바, 씬 전환 페이드, 레벨 사이 컷씬, 엔딩 |
 | **셰이더** | UI용 픽셀 셰이더 (HP 바 · 로딩 바 마스킹, 색조 변경, 알파 변경 등), 안개 · 번개 이펙트 |
@@ -54,8 +54,11 @@ SR_Team_Project
 
 ### 1. 방향별 스프라이트로 그리는 몬스터
 
-<!-- 📷 이미지: 몬스터 주위를 돌면서 보이는 방향이 바뀌는 GIF → docs/monster_direction.gif (가장 추천하는 GIF) -->
-<!-- 📷 이미지(선택): 한 몬스터의 0° · 45° · 90° · 135° · 180° 스프라이트를 나란히 놓은 그림 → docs/monster_sprites.png -->
+| 보스 (16방향) | 일반 몬스터 |
+|---|---|
+| ![](docs/boss_direction.gif) | ![](docs/monsters.gif) |
+
+*플레이어가 움직이는 방향에 따라 보스의 보이는 면이 바뀝니다.*
 
 **문제**: 원작처럼 몬스터는 3D 모델이 아니라 2D 스프라이트입니다. 항상 카메라를 보는 빌보드로만 그리면, 몬스터가 어느 쪽을 보고 있는지 알 수 없습니다.
 
@@ -86,26 +89,36 @@ void CMonster::Compute_ViewAngle()
 }
 ```
 
-- 0° ~ 180°를 45° 단위로 나눈 **5장의 스프라이트**(정면 · 대각 앞 · 옆 · 대각 뒤 · 뒤)만 준비합니다. 각도를 45로 나눠 가장 가까운 방향을 고릅니다.
-- 반대쪽 3방향은 외적의 부호로 판단해, 같은 스프라이트를 **좌우 반전한 빌보드**(`Billboard_Inverse()`)로 그립니다. 그래서 이미지 5장으로 8방향을 표현합니다.
+- 0° ~ 180° 사이를 일정한 각도로 나눈 스프라이트만 준비합니다. 각도를 나누는 단위(`m_fDivOffset`)는 몬스터마다 정합니다.
+  - **일반 몬스터**: 45° 단위, 이미지 5장(정면 · 대각 앞 · 옆 · 대각 뒤 · 뒤)
+  - **보스**: 22.5° 단위, 이미지 9장으로 더 부드럽게 회전
+- 각도를 단위로 나눠 반올림한 값으로 가장 가까운 방향의 이미지를 고릅니다.
+- 반대쪽은 외적의 부호로 판단해, 같은 스프라이트를 **좌우 반전한 빌보드**(`Billboard_Inverse()`)로 그립니다. 그래서 일반 몬스터는 이미지 5장으로 8방향, 보스는 9장으로 16방향을 표현합니다.
 - 상태(이동 · 공격 · 피격 · 사망 등)와 방향을 2차원 배열(`m_pTextureMap[state][degree]`)로 묶어, 애니메이션 프레임만 넘기면 되도록 정리했습니다.
 
 📂 [`Monster.cpp` — `Compute_ViewAngle()`, `Set_TextureType()`](Client/private/Monster.cpp) · [`Archangel.cpp`](Client/private/Archangel.cpp) · [`Wenteko.cpp`](Client/private/Wenteko.cpp)
 
 ### 2. UI 매니저와 HUD
 
-<!-- 📷 이미지: 인게임 HUD 전체 스크린샷 (좌하단 초상화 · 아머, 우하단 탄약 · 무기 목록, 조준점) → docs/hud.jpg -->
-<!-- 📷 이미지: 초상화 표정이 바뀌는 장면(피격 · 아이템 획득 등) 몇 컷 → docs/portrait.jpg -->
+![HUD](docs/hud.jpg)
+
+*좌하단 초상화 · 체력 · 아머, 우하단 탄약, 화면 중앙 조준점*
+
+| 아이템 획득 메시지 | 무기 교체 시 무기 목록 |
+|---|---|
+| ![](docs/item_text.gif) | ![](docs/weapon_ui.gif) |
 
 - HUD, 폰트, 페이드를 싱글톤 `UI_Manager`에서 관리합니다. 플레이어나 레벨은 `Set_Face()`, `Set_RacingSpeed()` 같은 함수만 호출하고, UI 객체를 직접 찾지 않습니다.
 - 레벨 종류에 따라 필요한 UI 묶음만 만듭니다 (`Initialize_GamePlayUI()`, `Initialize_RacingUI()`, `Initialize_BossHPUI()`).
 - 초상화는 체력 구간과 상황(분노, 웃음 등)에 따라 표정이 바뀝니다.
+- 아이템을 주우면 좌상단에 메시지가 한 줄씩 쌓입니다. 메시지마다 경과 시간을 갖고, 0.3초 동안 나타났다가 2.7초부터 흐려지며 3초 뒤 큐에서 빠집니다.
+- 무기를 바꾸면 화면 오른쪽에 가진 무기와 탄약 목록이 잠깐 나타납니다.
 
-📂 [`UI_Manager.cpp`](Client/private/UI_Manager.cpp) · [`Portrait.cpp`](Client/private/Portrait.cpp) · [`WeaponUI.cpp`](Client/private/WeaponUI.cpp) · [`BossHPBar.cpp`](Client/private/BossHPBar.cpp)
+📂 [`UI_Manager.cpp`](Client/private/UI_Manager.cpp) · [`Portrait.cpp`](Client/private/Portrait.cpp) · [`ItemDialog.cpp`](Client/private/ItemDialog.cpp) · [`WeaponUI.cpp`](Client/private/WeaponUI.cpp) · [`BossHPBar.cpp`](Client/private/BossHPBar.cpp)
 
 ### 3. 비트맵 폰트
 
-<!-- 📷 이미지: 메인 메뉴나 다이얼로그처럼 폰트가 잘 보이는 화면 → docs/font.jpg -->
+![메인 메뉴](docs/main_menu.jpg)
 
 - DirectX 9의 글꼴 기능 대신, 원작 느낌의 **글자 이미지**를 써서 텍스트를 그립니다. 문자의 ASCII 코드로 텍스처 번호를 찾고, 글자마다 이미지 너비만큼 옆으로 이동하며 그립니다.
 - 왼쪽 · 가운데 정렬, 크기 배율, 색조 변경을 지원해 메뉴, 다이얼로그, 탄약 숫자, 레이싱 속도계에 같은 함수를 씁니다.
@@ -126,7 +139,9 @@ for (auto ch : _text)
 
 ### 4. UI 셰이더
 
-<!-- 📷 이미지: 보스 HP 바가 줄어들며 색이 바뀌는 장면, 로딩 바가 차는 장면 → docs/hpbar.gif, docs/loadingbar.jpg -->
+![보스 HP 바](docs/boss_hpbar.jpg)
+
+*보스 HP 바. 남은 체력 비율만큼만 그려집니다.*
 
 UI 이미지를 상황에 맞게 바꾸기 위해 픽셀 셰이더 패스를 만들었습니다.
 
@@ -156,7 +171,9 @@ float4 PS_ImageMasking_HPBar(float2 texCoord : TEXCOORD0) : COLOR
 
 ### 5. 로딩과 씬 전환 연출
 
-<!-- 📷 이미지: 레벨 사이 로딩 컷씬 한두 장, 페이드로 씬이 넘어가는 GIF → docs/loading_cutscene.jpg, docs/fade.gif -->
+| 로딩 화면 | 레벨 사이 컷씬 (1.5배속) |
+|---|---|
+| ![](docs/loading.gif) | ![](docs/cutscene.gif) |
 
 - 다음 레벨의 리소스는 별도 스레드(`_beginthreadex`)에서 불러오고, 그동안 로딩 화면과 로딩 바를 보여 줍니다.
 - 레벨이 늘어나면서 로딩 구조를 다시 짰습니다. 이전 레벨과 다음 레벨 정보를 로딩 UI에 넘겨, **어느 레벨에서 어디로 가는지에 따라** 다른 로딩 화면 · 컷씬을 보여 줍니다 (실내 → 실외, 레이싱, 보스, 엔딩 등).
