@@ -171,10 +171,10 @@ float4 PS_ImageMasking_HPBar(float2 texCoord : TEXCOORD0) : COLOR
 | 이름 | 담당 | GitHub |
 |---|---|---|
 | **박채영** | UI, 몬스터 렌더링 · 애니메이션, 로딩 · 연출, UI 셰이더 | [@Centimeter-AP](https://github.com/Centimeter-AP) |
-| | | [@ryoulim](https://github.com/ryoulim) |
-| | | |
-| | | |
-| | | |
+| **최은성** | 메인 프레임워크 · 플레이어 · 카메라 · 충돌 | [@ryoulim](https://github.com/ryoulim) |
+| **신승훈** | 맵 툴 · 상호작용 오브젝트 | [@SeungHun0320](https://github.com/SeungHun0320) |
+| **임동하** | 몬스터 · 레이싱보스 · 보스 · 이펙트 | [@Limdongha](https://github.com/Limdongha) |
+| **김현석** | 레이싱보스 · 모델링 · 아이템 | [@Kim-hs-rhs](https://github.com/Kim-hs-rhs) |
 
 <br>
 
