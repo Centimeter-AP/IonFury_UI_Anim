@@ -123,10 +123,13 @@ void CMonster::Compute_ViewAngle()
 
 ### 3. 비트맵 폰트
 
-![메인 메뉴](docs/main_menu.jpg)
+<p align="center"><img src="docs/menu_hover.gif" width="60%"></p>
+
+*메인 메뉴. 마우스를 올린 메뉴의 글자가 밝아집니다.*
 
 - DirectX 9의 글꼴 기능 대신, 원작 느낌의 **글자 이미지**를 써서 텍스트를 그립니다. 문자의 ASCII 코드로 텍스처 번호를 찾고, 글자마다 이미지 너비만큼 옆으로 이동하며 그립니다.
 - 왼쪽 · 가운데 정렬, 크기 배율, 색조 변경을 지원해 메뉴, 다이얼로그, 탄약 숫자, 레이싱 속도계에 같은 함수를 씁니다.
+- 메뉴 버튼은 마우스 피킹으로 올라간 버튼을 찾고, `Set_ButtonBrightness()`로 해당 글자의 밝기를 올려 강조합니다.
 
 ```cpp
 for (auto ch : _text)
